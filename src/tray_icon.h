@@ -6,8 +6,9 @@
 
 #include <string>
 
-// Renders `text` (e.g. L"87") into a square, alpha-blended icon of
-// `sizePx` pixels. Uses plain GDI: no extra DLLs are loaded.
+// Renders the tray icon: `text` (e.g. L"82") in the top part and a small
+// heart below it, both in the taskbar's text colour, as an alpha-blended
+// icon of `sizePx` pixels. Uses plain GDI: no extra DLLs are loaded.
 // Caller owns the returned HICON (DestroyIcon).
 HICON CreateNumberIcon(const std::wstring& text, int sizePx, bool lightTaskbar);
 

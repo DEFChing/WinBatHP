@@ -9,9 +9,10 @@ inline std::wstring FormatThousands(unsigned long long value) {
     std::wstring digits = std::to_wstring(value);
     std::wstring out;
     out.reserve(digits.size() + digits.size() / 3);
-    const size_t lead = digits.size() % 3;
     for (size_t i = 0; i < digits.size(); ++i) {
-        if (i != 0 && (i - lead) % 3 == 0) out.push_back(L',');
+        // Comma before every group of three digits counted from the right.
+        const size_t remaining = digits.size() - i;
+        if (i != 0 && remaining % 3 == 0) out.push_back(L',');
         out.push_back(digits[i]);
     }
     return out;
