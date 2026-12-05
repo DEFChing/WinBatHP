@@ -1,0 +1,9 @@
+build/
+out/
+dist/
+.vs/
+.vscode/
+CMakeUserPresets.json
+*.user
+*.aps
+__pycache__/

@@ -1,0 +1,142 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+# Read-only by default; each job asks only for what it needs.
+permissions:
+  contents: read
+
+jobs:
+  # 1. Build the app for each architecture.
+  build:
+    strategy:
+      matrix:
+        arch: [x64, ARM64]
+    runs-on: windows-latest   # GitHub-hosted runners only (SignPath requirement)
+    steps:
+      # Tip: pin actions to full commit SHAs instead of version tags.
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -A ${{ matrix.arch }}
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Stage
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item build/Release/WinBatHP.exe "dist/WinBatHP-${{ matrix.arch }}.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe-${{ matrix.arch }}
+          path: dist/WinBatHP-${{ matrix.arch }}.exe
+          if-no-files-found: error
+
+  # 2. Package both exes into one installer (with its uninstaller).
+  installer:
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write        # to sign the build-provenance attestations
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: exe-*
+          path: dist
+          merge-multiple: true
+
+      - name: Read version
+        id: version
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "VERSION must look like 1.2.3, got '$v'" }
+          if ('${{ github.ref_type }}' -eq 'tag' -and '${{ github.ref_name }}' -ne "v$v") {
+            throw "Tag ${{ github.ref_name }} does not match VERSION file ($v)"
+          }
+          "value=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Locate Inno Setup
+        id: inno
+        shell: pwsh
+        run: |
+          function Find-Iscc {
+            Get-ChildItem $env:ProgramFiles, ${env:ProgramFiles(x86)} -Filter ISCC.exe -Recurse -Depth 1 -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+          }
+          $iscc = Find-Iscc
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = Find-Iscc
+          }
+          if (-not $iscc) { throw "ISCC.exe not found" }
+          # Refuse to run a compiler that isn't validly signed.
+          $sig = Get-AuthenticodeSignature $iscc.FullName
+          if ($sig.Status -ne 'Valid') { throw "ISCC.exe signature is $($sig.Status)" }
+          Write-Host "Using $($iscc.FullName), signed by $($sig.SignerCertificate.Subject)"
+          "path=$($iscc.FullName)" >> $env:GITHUB_OUTPUT
+
+      - name: Build installer
+        shell: pwsh
+        run: >
+          & "${{ steps.inno.outputs.path }}"
+          "/DAppVersion=${{ steps.version.outputs.value }}"
+          "/DBinDir=$env:GITHUB_WORKSPACE\dist"
+          "/DRepoUrl=${{ github.server_url }}/${{ github.repository }}"
+          installer\WinBatHP.iss
+
+      # Signed statement linking every file to this repo, commit and workflow.
+      # Users verify with: gh attestation verify <file> -R <owner>/WinBatHP
+      - name: Attest build provenance
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/WinBatHP-x64.exe
+            dist/WinBatHP-ARM64.exe
+            dist/WinBatHP-Setup-*.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: |
+            dist/WinBatHP-x64.exe
+            dist/WinBatHP-ARM64.exe
+            dist/WinBatHP-Setup-*.exe
+          if-no-files-found: error
+
+  # 3. On a version tag, create a DRAFT release for you to review and publish.
+  release:
+    if: github.ref_type == 'tag'
+    needs: installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: dist
+
+      - name: Checksums
+        run: cd dist && sha256sum *.exe > SHA256SUMS.txt
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "${{ github.ref_name }}" dist/*
+          --repo "${{ github.repository }}"
+          --title "WinBatHP ${{ github.ref_name }}"
+          --draft --generate-notes

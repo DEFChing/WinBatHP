@@ -1,0 +1,38 @@
+#include <windows.h>
+#include "version.h"
+
+// App icon (Explorer, Start menu, Settings > Apps). The first icon in the
+// file is the one Windows shows for the exe.
+1 ICON "app.ico"
+
+// Embedded manifest (resource ID 1 = CREATEPROCESS_MANIFEST_RESOURCE_ID).
+1 RT_MANIFEST "app.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION     WINBATHP_VER_MAJOR, WINBATHP_VER_MINOR, WINBATHP_VER_PATCH, 0
+ PRODUCTVERSION  WINBATHP_VER_MAJOR, WINBATHP_VER_MINOR, WINBATHP_VER_PATCH, 0
+ FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
+ FILEFLAGS       0
+ FILEOS          VOS_NT_WINDOWS32
+ FILETYPE        VFT_APP
+ FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "DEFChing"
+            VALUE "FileDescription",  "WinBatHP - battery health in the notification area"
+            VALUE "FileVersion",      WINBATHP_VER_STRING
+            VALUE "InternalName",     "WinBatHP"
+            VALUE "LegalCopyright",   "Copyright (c) 2026 DEFChing. MIT License."
+            VALUE "OriginalFilename", "WinBatHP.exe"
+            VALUE "ProductName",      "WinBatHP"
+            VALUE "ProductVersion",   WINBATHP_VER_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
