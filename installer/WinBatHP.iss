@@ -5,7 +5,7 @@
 ; automatically and appears in Settings > Apps.
 ;
 ; Build (CI does this; see .github/workflows/build.yml):
-;   ISCC.exe /DAppVersion=0.1.0 /DBinDir=..\dist /DRepoUrl=https://github.com/<owner>/WinBatHP installer\WinBatHP.iss
+;   ISCC.exe /DAppVersion=0.1.0 /DBinDir=..\dist /DRepoUrl=https://github.com/DEFChing/WinBatHP installer\WinBatHP.iss
 ; BinDir must contain WinBatHP-x64.exe and WinBatHP-ARM64.exe.
 
 #ifndef AppVersion

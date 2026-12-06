@@ -74,10 +74,10 @@ GitHub Actions workflow.
 
 ```powershell
 # 1. The hash must match the line in SHA256SUMS.txt
-Get-FileHash .\WinBatHP-Setup-0.1.0.exe -Algorithm SHA256
+Get-FileHash .\WinBatHP-Setup-0.1.1.exe -Algorithm SHA256
 
 # 2. It must have been built by this repo's workflow (needs GitHub CLI)
-gh attestation verify .\WinBatHP-Setup-0.1.0.exe -R DEFChing/WinBatHP
+gh attestation verify .\WinBatHP-Setup-0.1.1.exe -R DEFChing/WinBatHP
 ```
 
 ## Code signing policy
@@ -104,6 +104,10 @@ Team roles:
 All team members use multi-factor authentication for GitHub and SignPath.
 
 ## Privacy policy
+
+This program will not transfer any information to other networked systems
+unless specifically requested by the user or the person installing or
+operating it.
 
 WinBatHP does not send any information to other computers or networks. It
 has no telemetry, no update checks and no network code. It reads battery
@@ -163,17 +167,13 @@ cmake --build build-arm64 --config Release
 mkdir dist
 copy build-x64\Release\WinBatHP.exe dist\WinBatHP-x64.exe
 copy build-arm64\Release\WinBatHP.exe dist\WinBatHP-ARM64.exe
-& "C:\Program Files\Inno Setup 7\ISCC.exe" /DAppVersion=0.1.0 installer\WinBatHP.iss
-# -> dist\WinBatHP-Setup-0.1.0.exe
+& "C:\Program Files\Inno Setup 7\ISCC.exe" /DAppVersion=0.1.1 installer\WinBatHP.iss
+# -> dist\WinBatHP-Setup-0.1.1.exe
 ```
 
 The version lives in one place, the `VERSION` file. CMake reads it for the
 exe's version info, CI passes it to the installer, and release tags must
-match it (`v0.1.0` for `0.1.0`).
-
-**Releasing:** update `VERSION`, commit, then push a tag such as `v0.1.0`.
-CI builds both exes and the installer, attests them, and creates a *draft*
-release. Review it, then publish it.
+match it (`v0.1.1` for `0.1.1`).
 
 ## Project layout
 
@@ -186,7 +186,6 @@ src/main.cpp       app shell: hardening, events, menu
 res/               icon, manifest, version resource
 installer/         Inno Setup script (installer + uninstaller)
 tools/make_icon.py regenerates res/app.ico
-docs/              SignPath setup guide
 ```
 
 ## License

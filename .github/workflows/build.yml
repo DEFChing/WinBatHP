@@ -18,7 +18,6 @@ jobs:
         arch: [x64, ARM64]
     runs-on: windows-latest   # GitHub-hosted runners only (SignPath requirement)
     steps:
-      # Tip: pin actions to full commit SHAs instead of version tags.
       - uses: actions/checkout@v4
 
       - name: Configure
@@ -97,7 +96,7 @@ jobs:
           installer\WinBatHP.iss
 
       # Signed statement linking every file to this repo, commit and workflow.
-      # Users verify with: gh attestation verify <file> -R <owner>/WinBatHP
+      # Users verify with: gh attestation verify <file> -R DEFChing/WinBatHP
       - name: Attest build provenance
         if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@v2
@@ -116,7 +115,7 @@ jobs:
             dist/WinBatHP-Setup-*.exe
           if-no-files-found: error
 
-  # 3. On a version tag, create a DRAFT release for you to review and publish.
+  # 3. On a version tag, create a DRAFT release, reviewed before publishing.
   release:
     if: github.ref_type == 'tag'
     needs: installer
@@ -132,11 +131,23 @@ jobs:
       - name: Checksums
         run: cd dist && sha256sum *.exe > SHA256SUMS.txt
 
+      # SignPath requires release pages to describe the app and link to the
+      # code signing policy. These notes go above GitHub's generated changelog.
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "${{ github.ref_name }}" dist/*
-          --repo "${{ github.repository }}"
-          --title "WinBatHP ${{ github.ref_name }}"
-          --draft --generate-notes
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          NOTES="WinBatHP shows your laptop battery's health (full-charge capacity compared with design capacity) in the Windows notification area, with details in a flyout.
+
+          **Install:** download \`WinBatHP-Setup-${GITHUB_REF_NAME#v}.exe\`. It installs the right build for x64 and Arm64 PCs and includes an uninstaller. \`WinBatHP-x64.exe\` and \`WinBatHP-ARM64.exe\` are the same app without an installer.
+
+          **Verify:** compare with \`SHA256SUMS.txt\`, or run \`gh attestation verify <file> -R ${GITHUB_REPOSITORY}\`.
+
+          [Code signing policy](${REPO_URL}#code-signing-policy) · [Privacy policy](${REPO_URL}#privacy-policy)
+          "
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "WinBatHP $GITHUB_REF_NAME" \
+            --notes "$NOTES" \
+            --draft --generate-notes
