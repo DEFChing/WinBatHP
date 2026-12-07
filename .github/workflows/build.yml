@@ -16,7 +16,7 @@ jobs:
     strategy:
       matrix:
         arch: [x64, ARM64]
-    runs-on: windows-latest   # GitHub-hosted runners only (SignPath requirement)
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -131,8 +131,8 @@ jobs:
       - name: Checksums
         run: cd dist && sha256sum *.exe > SHA256SUMS.txt
 
-      # SignPath requires release pages to describe the app and link to the
-      # code signing policy. These notes go above GitHub's generated changelog.
+      # Release-page notes: what the app is, the unsigned-build warning, and
+      # how to verify. They go above GitHub's generated changelog.
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -142,9 +142,11 @@ jobs:
 
           **Install:** download \`WinBatHP-Setup-${GITHUB_REF_NAME#v}.exe\`. It installs the right build for x64 and Arm64 PCs and includes an uninstaller. \`WinBatHP-x64.exe\` and \`WinBatHP-ARM64.exe\` are the same app without an installer.
 
+          **Not code-signed yet:** Windows SmartScreen will warn before running the installer, and Windows 11 Smart App Control (if turned on) will block it. See [Windows warnings](${REPO_URL}#windows-warnings) and [Unsigned releases](${REPO_URL}#unsigned-releases).
+
           **Verify:** compare with \`SHA256SUMS.txt\`, or run \`gh attestation verify <file> -R ${GITHUB_REPOSITORY}\`.
 
-          [Code signing policy](${REPO_URL}#code-signing-policy) · [Privacy policy](${REPO_URL}#privacy-policy)
+          [Privacy policy](${REPO_URL}#privacy-policy)
           "
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \

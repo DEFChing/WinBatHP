@@ -82,8 +82,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "startmenuicon"; Description: "Create a &Start menu shortcut"; GroupDescription: "Shortcuts:"
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
-; SignPath requires warning users before changing system configuration, so
-; the description says exactly what this option changes.
+; The description says exactly what this option changes on the system.
 Name: "startup"; Description: "Start WinBatHP when I sign in to Windows (adds a per-user startup entry; you can turn this off later from the tray icon's menu)"; GroupDescription: "Startup:"
 
 [Files]

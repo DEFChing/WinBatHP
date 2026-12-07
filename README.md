@@ -19,10 +19,27 @@ battery icon. Click it for a flyout with the details.
 4. Choose your options: Start menu shortcut, desktop shortcut, and whether
    WinBatHP should start when you sign in.
 
-Until releases are code-signed (see [Code signing policy](#code-signing-policy)),
-Windows SmartScreen may warn that the publisher is unknown.
+### Windows warnings
 
-**Keeping the icon visible.** Windows may put new tray icons in the overflow
+WinBatHP is a work in progress and its releases are **not code-signed yet**
+(see [Unsigned releases](#unsigned-releases)). Windows treats unsigned apps
+with extra caution, so you may see one of these:
+
+- **SmartScreen: "Windows protected your PC".** Verify your download first
+  (see [Verifying a download](#verifying-a-download)), then click
+  **More info → Run anyway**.
+- **Smart App Control (Windows 11).** If it's turned on, Windows blocks
+  unsigned apps and offers no "run anyway" option. Turning Smart App Control
+  off lowers protection for your whole PC, so we don't recommend doing that
+  just for WinBatHP.
+
+**Never turn off Microsoft Defender Antivirus to install WinBatHP.** If
+Defender or another antivirus flags a file, don't run it. Please report it
+in this repository's Issues instead.
+
+### Keeping the icon visible
+
+Windows may put new tray icons in the overflow
 (^) area. To keep WinBatHP next to the battery icon:
 
 - Windows 11: Settings → Personalization → Taskbar → *Other system tray icons* → turn on WinBatHP
@@ -80,34 +97,28 @@ Get-FileHash .\WinBatHP-Setup-0.1.1.exe -Algorithm SHA256
 gh attestation verify .\WinBatHP-Setup-0.1.1.exe -R DEFChing/WinBatHP
 ```
 
-## Code signing policy
+## Unsigned releases
 
-Status: **applying to the SignPath Foundation open-source program.** Until
-approved, releases are not Authenticode-signed; use the checks above.
+Code signing proves who published a file and that it hasn't been changed
+since. WinBatHP doesn't have a code-signing certificate yet, so Windows
+can't show a verified publisher. Instead, every release can be checked in
+these ways:
 
-Once approved, Windows release files will be signed as follows:
-*Free code signing provided by [SignPath.io](https://about.signpath.io),
-certificate by [SignPath Foundation](https://signpath.org).* The publisher
-shown by Windows will be SignPath Foundation.
+- **Open source.** All the code is in this repository under the MIT license.
+- **Built only by GitHub Actions** on GitHub's own servers, from the tagged
+  commit. Nothing is built or uploaded by hand.
+- **Build-provenance attestations** for every file, signed by GitHub, so you
+  can confirm a file came from this repository's workflow
+  (see [Verifying a download](#verifying-a-download)).
+- **SHA-256 checksums** in `SHA256SUMS.txt` on every release.
+- **Releases can't be changed after publishing.** Files and tags of a
+  published release are locked.
 
-What gets signed: `WinBatHP-x64.exe`, `WinBatHP-ARM64.exe`, the installer and
-its uninstaller, all built from this repository by GitHub Actions on
-GitHub-hosted runners. Nothing built elsewhere is signed.
-
-Team roles:
-
-| Role | Member |
-|---|---|
-| Committers and reviewers | [DEFChing](https://github.com/DEFChing) |
-| Approvers (approve every signing request) | [DEFChing](https://github.com/DEFChing) |
-
-All team members use multi-factor authentication for GitHub and SignPath.
+The app itself is also built to do as little as possible: no network
+access, no administrator rights while running, and a small, read-only use of
+Windows battery data. See [Security design](#security-design).
 
 ## Privacy policy
-
-This program will not transfer any information to other networked systems
-unless specifically requested by the user or the person installing or
-operating it.
 
 WinBatHP does not send any information to other computers or networks. It
 has no telemetry, no update checks and no network code. It reads battery
@@ -126,7 +137,7 @@ per-user registry value:
 | Malicious updates | No network access, no auto-updater, no telemetry |
 | Untrusted input | No files, command-line options, IPC or sockets. Firmware strings are length-bounded and filtered |
 | Autostart hijack | The startup entry is a fully quoted path to the installed exe |
-| Tampered or fake downloads | Built only by GitHub Actions; SHA-256 checksums and signed build-provenance attestations for every file; draft releases reviewed before publishing; Authenticode signing via SignPath (pending) |
+| Tampered or fake downloads | Built only by GitHub Actions; SHA-256 checksums and signed build-provenance attestations for every file; draft releases reviewed before publishing. Not yet Authenticode-signed (see [Unsigned releases](#unsigned-releases)) |
 | Tampered build tools | CI refuses to run the Inno Setup compiler unless its Authenticode signature is valid |
 
 A local app can't protect itself from malware that already runs as admin.
